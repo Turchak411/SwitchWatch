@@ -60,10 +60,9 @@ HAL_SD_CardCIDTypedef pCID;
 HAL_SD_CardCSDTypedef pCSD;
 HAL_SD_CardInfoTypeDef pCardInfo;
 
+extern char SDPath[4];   /* SD logical drive path */
 extern FATFS SDFatFS;    /* File system object for SD logical drive */
 extern FIL SDFile;       /* File object for SD */
-
-
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -152,10 +151,7 @@ static void RTC_CalendarShow(RTC_DateTypeDef *sdatestructureget,RTC_TimeTypeDef 
 int main(void)
 {
   /* USER CODE BEGIN 1 */
-	  FRESULT res;
-	  uint32_t byteswritten, bytesread;
-	  uint8_t wtext[] = "This is STM32 working with FatFs";
-	  uint8_t rtext[100];
+
 
 	MPU_Config();
 	CPU_CACHE_Enable();
@@ -183,32 +179,29 @@ int main(void)
   MX_SPI4_Init();
   MX_TIM1_Init();
   MX_SDMMC1_SD_Init();
-  MX_FATFS_Init();
   MX_TIM2_Init();
+  MX_FATFS_Init();
   /* USER CODE BEGIN 2 */
-	LCD_Test();
+  LCD_Test();
 
-
-	/*while(1){
-			HAL_GPIO_WritePin(E3_GPIO_Port,E3_Pin,GPIO_PIN_SET);
-			HAL_Delay(10);
-			HAL_GPIO_WritePin(E3_GPIO_Port,E3_Pin,GPIO_PIN_RESET);
-			HAL_Delay(90);
-	}*/
-
-	uint8_t text[20];
 	RTC_DateTypeDef sdatestructureget;
 	RTC_TimeTypeDef stimestructureget;
 
 	uint16_t len = 0;
 	char str[120] =  {0,};
 
+	FRESULT res;
+
+
+	uint32_t byteswritten;                     /* File write/read counts */
+
+
 	ind_color = GREEN;
 	sprintf((char *)&state,"READY");
 
 	HAL_Delay(500);
 
-
+/*
 	if (HAL_SD_Init(&hsd1) != HAL_OK){
 		ind_color = RED;
 		ST7735_LCD_Driver.FillRect(&st7735_pObj, 0, 0, 16, 16, ind_color);
@@ -238,42 +231,9 @@ int main(void)
 		LCD_ShowString(16+6, 0, 70, 16, 16, state);
 		while (1) { asm("NOP"); }
 	}
+*/
 
-
-	HAL_Delay(50);
-
-
-
-
-	  if(f_mount(&SDFatFS, (TCHAR const*)SDPath, 0) != FR_OK) {
-			ind_color = RED;
-			ST7735_LCD_Driver.FillRect(&st7735_pObj, 0, 0, 16, 16, ind_color);
-			sprintf((char *)&state,"MOUNT");
-			LCD_ShowString(16+6, 0, 70, 16, 16, state);
-			while (1) { asm("NOP"); }
-	  } else {
-		  	res = f_open(&SDFile, "SAVE.TXT", FA_WRITE | FA_CREATE_NEW);
-			if (res != FR_OK) {
-				ind_color = RED;
-				ST7735_LCD_Driver.FillRect(&st7735_pObj, 0, 0, 16, 16, ind_color);
-				sprintf((char *)&state,"FOPEN");
-				LCD_ShowString(16+6, 0, 70, 16, 16, state);
-				while (1) { asm("NOP"); }
-			} else {
-				res = f_write(&SDFile, wtext, sizeof(wtext), (void *)&byteswritten);
-
-				if((byteswritten == 0) || (res != FR_OK)){
-					ind_color = RED;
-					ST7735_LCD_Driver.FillRect(&st7735_pObj, 0, 0, 16, 16, ind_color);
-					sprintf((char *)&state,"FWIRTE");
-					LCD_ShowString(16+6, 0, 70, 16, 16, state);
-					while (1) { asm("NOP"); }
-				}
-			}
-
-	  }
-
-
+	HAL_Delay(150);
 
 
 	HAL_NVIC_EnableIRQ(EXTI15_10_IRQn);		//on first pulse we will start timer to count microseconds and start timer to ignore some pulses in LC contour during AFTER_FILTER  microseconds (or this setting will be overrided from sd memory)
@@ -298,9 +258,6 @@ int main(void)
 
 
 
-	//LED_Blink(3,500);
-
-
 	if (cnt_ix && save == 0) {
 		HAL_NVIC_DisableIRQ(EXTI15_10_IRQn);			//disable pulse catching
 
@@ -308,12 +265,12 @@ int main(void)
 		ST7735_LCD_Driver.FillRect(&st7735_pObj, 0, 0, 16, 16, ind_color);
 		LCD_ShowString(16+6, 0, 70, 16, 16, state);
 
-		sprintf((char *)&text,"Pulses: %i", cnt_ix);
-		LCD_ShowString(0, 40, 200, 16, 16, text);
+		sprintf((char *)&str,"Pulses: %i", cnt_ix);
+		LCD_ShowString(0, 40, 200, 16, 16, str);
 
 
-		sprintf((char *)&text,"Time: %04d ms", cntr[cnt_ix-1]/1000);
-		LCD_ShowString(0, 58, 200, 16, 16, text);
+		sprintf((char *)&str,"Time: %06d us", cntr[cnt_ix-1]);
+		LCD_ShowString(0, 58, 200, 16, 16, str);
 
 		ind_color = BLUE;
 		sprintf((char *)&state,"SAVES");
@@ -327,47 +284,29 @@ int main(void)
 			ind_color = RED;
 			LCD_ShowString(16+6, 0, 70, 16, 16, state);
 			sprintf((char *)&state,"OVRFLW");
-
-			if((res != FR_OK)) {
-				while (1) { asm("NOP"); }
-			}
+			while (1) { asm("NOP"); }
 		}
 
 
+		  if (f_open(&SDFile, "SAVE.TXT", FA_WRITE | FA_OPEN_APPEND) != FR_OK) {
+			  while (1) { asm("NOP"); }
+		  } else {
+/*			  if (f_lseek(&SDFile, f_size(&SDFile) != FR_OK)) {
+				  f_close(&SDFile);
+				  while (1) { asm("NOP"); }
+			  } else {*/
+				  for (int i = 0; i < cnt_ix; i++) {
+						len = sprintf(str, "%i %lu\r\n", i, cntr[i]);
+						res = f_write(&SDFile, str, len, (void *)&byteswritten);
 
-
-		/*
-		if (f_open(&SDFile, "SAVE.TXT", FA_WRITE | FA_OPEN_ALWAYS) != FR_OK) {
-			ind_color = RED;
-			LCD_ShowString(16+6, 0, 70, 16, 16, state);
-			sprintf((char *)&state,"SD_ERR");
-			if((res != FR_OK)) {
-				while (1) { asm("NOP"); }
-			}
-		} else {
-				res = f_lseek(&SDFile, f_size(&SDFile));
-
-				for (int i = 0; i < cnt_ix; i++) {
-					len = sprintf(str, "%i %lu\r\n", i, cntr[i]);
-					res = f_write(&SDFile, str, len, (void *)&byteswritten);
-
-					if((byteswritten == 0) || (res != FR_OK)) {
-						ind_color = RED;
-						LCD_ShowString(16+6, 0, 70, 16, 16, state);
-						sprintf((char *)&state,"WR_ERR");
-
-					  	f_close(&SDFile);
-					  	while (1) { asm("NOP"); }
-					}
-				}
-
-				f_close(&SDFile);
-		}
-		*/
-
-//						len = sprintf(str, "%i/%i %lu\r\n", i, cnt_ix, cntr[i]);
-//					    CDC_Transmit_FS((uint8_t*)str, len);
-					    //HAL_Delay(50);
+						if((byteswritten == 0) || (res != FR_OK)) {
+							f_close(&SDFile);
+							while (1) { asm("NOP"); }
+						}
+				  }
+			  	  f_close(&SDFile);
+			  //}
+		  }
 
 		cnt_ix = 0;
 
@@ -375,6 +314,7 @@ int main(void)
 		LCD_ShowString(16+6, 0, 70, 16, 16, state);
 		sprintf((char *)&state,"READY");
 
+		HAL_GPIO_WritePin(E3_GPIO_Port,E3_Pin, GPIO_PIN_RESET);
 
 			//RESET TOTAL TIME COUNTER
 	    HAL_TIM_Base_Stop(&htim2);

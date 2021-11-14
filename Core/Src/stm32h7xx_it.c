@@ -242,7 +242,8 @@ void EXTI15_10_IRQHandler(void)
   HAL_GPIO_EXTI_IRQHandler(GPIO_PIN_13);
   /* USER CODE BEGIN EXTI15_10_IRQn 1 */
 
-	save = SAVE_DELAY_MS;					//reset countdown before save
+  HAL_GPIO_WritePin(E3_GPIO_Port,E3_Pin, GPIO_PIN_SET);
+  save = SAVE_DELAY_MS;					//reset countdown before save
 
 
   //sprintf((char *)&state,"PLS%i", i);
