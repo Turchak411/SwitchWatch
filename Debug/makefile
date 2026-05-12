@@ -66,8 +66,8 @@ all: main-build
 main-build: SwitchWatch.elf secondary-outputs
 
 # Tool invocations
-SwitchWatch.elf: $(OBJS) $(USER_OBJS) /home/bulkin/STM32CubeIDE/workspace_1.7.0/SwitchWatch/STM32H750VBTX_FLASH.ld makefile objects.list $(OPTIONAL_TOOL_DEPS)
-	arm-none-eabi-gcc -o "SwitchWatch.elf" @"objects.list" $(USER_OBJS) $(LIBS) -mcpu=cortex-m7 -T"/home/bulkin/STM32CubeIDE/workspace_1.7.0/SwitchWatch/STM32H750VBTX_FLASH.ld" --specs=nosys.specs -Wl,-Map="SwitchWatch.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv5-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+SwitchWatch.elf: $(OBJS) $(USER_OBJS) ../STM32H750VBTX_FLASH.ld makefile objects.list $(OPTIONAL_TOOL_DEPS)
+	arm-none-eabi-gcc -o "SwitchWatch.elf" @"objects.list" $(USER_OBJS) $(LIBS) -mcpu=cortex-m7 -T"../STM32H750VBTX_FLASH.ld" --specs=nosys.specs -Wl,-Map="SwitchWatch.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv5-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
 	@echo 'Finished building target: $@'
 	@echo ' '
 
